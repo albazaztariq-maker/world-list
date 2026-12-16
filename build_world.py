@@ -57,6 +57,7 @@ COUNTRY_AR = {
  "central african republic":"أفريقيا الوسطى","guinea":"غينيا","guinea-bissau":"غينيا بيساو","liberia":"ليبيريا",
  "sierra leone":"سيراليون","togo":"توغو","benin":"بنين","rwanda":"رواندا","burundi":"بوروندي","malawi":"ملاوي",
  "lesotho":"ليسوتو","eswatini":"إسواتيني","comoros":"جزر القمر","gambia":"غامبيا",
+ "republic of the congo":"جمهورية الكونغو","sint maarten":"سانت مارتن",
 }
 CAT_AR = {"sports":"رياضة","movies":"أفلام","series":"مسلسلات ودراما","documentary":"وثائقيات واكتشاف",
  "science":"وثائقيات واكتشاف","outdoor":"وثائقيات واكتشاف","kids":"أطفال","animation":"أطفال",

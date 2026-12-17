@@ -184,7 +184,7 @@ for e in entries:
     if not country_raw:
         continue
     cat_raw = cat_by_url.get(e["url"], "undefined")
-    e["country"] = COUNTRY_AR.get(country_raw.lower(), country_raw)
+    e["country"] = country_raw  # English country names (Hussein 2026-12-17)
     e["cat"] = CAT_AR.get(cat_raw, "عامة")
     e["geo"] = "[geo-blocked]" in e["name"].lower()
     e["tagp"] = name_tag_p(e["name"])
@@ -246,7 +246,7 @@ for (country, cat, geo), lst in by_cc.items():
 
 def sort_key(r):
     ch, p = r
-    return (1 if ch["country"] == "دولي" else 0, ch["country"],
+    return (1 if ch["country"].lower() == "international" else 0, ch["country"],
             CAT_RANK.index(ch["cat"]) if ch["cat"] in CAT_RANK else 50,
             1 if ch["geo"] else 0, -(p or ch["tagp"]), ch["disp"].lower())
 final.sort(key=sort_key)

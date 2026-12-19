@@ -122,6 +122,20 @@ def name_tag_p(n):
     if re.search(r'\(4K\)', n, re.I): return 2160
     return 0
 
+
+# Naming format (Hussein, 2026-12-19): "Name |1080P|HD" for 720p+,
+# "Name |576P|" below; resolution measured or source-declared, never invented.
+def fmt_name(name, p=0):
+    m = re.search(r'\|(\d{3,4})P\|', name) or re.search(r'\((\d{3,4})p\)', name)
+    if not p and m: p = int(m.group(1))
+    base = re.sub(r'\s*\|\d{3,4}P\|(HD)?\s*$', '', name)
+    base = re.sub(r'\s*\((\d{3,4}p|4K|UHD|HD|SD)\)\s*$', '', base, flags=re.I)
+    base = re.sub(r'\s+HD\s*$', '', base)
+    base = re.sub(r'\s+', ' ', base).strip()
+    if p >= 720: return f"{base} |{p}P|HD"
+    if p: return f"{base} |{p}P|"
+    return base
+
 def is_radio(n):
     nl = n.lower()
     return ("radio" in nl) or bool(re.search(r'\bfm\b', nl))
@@ -255,13 +269,12 @@ out = ["#EXTM3U"]
 for ch, p in final:
     grp = f"{ch['country']} | {ch['cat']}" + (" — محجوبة جغرافياً" if ch["geo"] else "")
     eff = p or ch["tagp"]
-    tag = f" HD ({eff}p)" if eff >= 720 else (f" ({eff}p)" if eff else "")
     attrs = ""
     if ch["tvgid"]: attrs += f' tvg-id="{ch["tvgid"]}"'
     if ch["logo"]: attrs += f' tvg-logo="{ch["logo"]}"'
     if ch["ua"]: attrs += f' http-user-agent="{ch["ua"]}"'
     if ch["ref"]: attrs += f' http-referrer="{ch["ref"]}"'
-    out.append(f'#EXTINF:-1{attrs} group-title="{grp}",{ch["disp"]}{tag}')
+    out.append(f'#EXTINF:-1{attrs} group-title="{grp}",{fmt_name(ch["disp"], eff)}')
     if ch["ua"]: out.append(f'#EXTVLCOPT:http-user-agent={ch["ua"]}')
     if ch["ref"]: out.append(f'#EXTVLCOPT:http-referrer={ch["ref"]}')
     out.append(ch["url"])

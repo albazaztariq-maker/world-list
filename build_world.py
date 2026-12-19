@@ -126,7 +126,7 @@ def name_tag_p(n):
 # Naming format (Hussein, 2026-12-19): "Name |1080P|HD" for 720p+,
 # "Name |576P|" below; resolution measured or source-declared, never invented.
 def fmt_name(name, p=0):
-    m = re.search(r'\|(\d{3,4})P\|', name) or re.search(r'\((\d{3,4})p\)', name)
+    m = re.search(r'\|(\d{3,4})P\|', name) or re.search(r'\((\d{3,4})[pi]\)', name)
     if not p and m: p = int(m.group(1))
     base = re.sub(r'\s*\|\d{3,4}P\|(HD)?\s*$', '', name)
     base = re.sub(r'\s*\((\d{3,4}p|4K|UHD|HD|SD)\)\s*$', '', base, flags=re.I)
@@ -147,6 +147,30 @@ def fetch(url, ua=None, ref=None, timeout=6, rng=None):
     req = urllib.request.Request(url, headers=h)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.status, r.read(131072)
+
+
+def seg_probe(seg_url, ua, ref):
+    # measure actual height from a segment when master has no RESOLUTION
+    import subprocess, tempfile, os
+    try:
+        h = {"User-Agent": ua or UA}
+        if ref: h["Referer"] = ref
+        h["Range"] = "bytes=0-400000"
+        data = urllib.request.urlopen(urllib.request.Request(seg_url, headers=h), timeout=12).read()
+        fd, path = tempfile.mkstemp(suffix=".ts"); os.write(fd, data); os.close(fd)
+        try:
+            r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                                "-show_entries", "stream=width,height", "-of", "csv=p=0", path],
+                               capture_output=True, text=True, timeout=20)
+        finally:
+            os.unlink(path)
+        m = re.search(r'(\d{3,5}),(\d{3,5})', r.stdout)
+        if m:
+            w, hh = int(m.group(1)), int(m.group(2))
+            return hh if w >= hh else w
+    except Exception:
+        pass
+    return 0
 
 def test(ch):
     url, ua, ref = ch["url"], ch.get("ua"), ch.get("ref")
@@ -171,6 +195,8 @@ def test(ch):
         else:
             seg = urljoin(url, items[0])
         s, _ = fetch(seg, ua, ref, rng="bytes=0-2047")
+        if s in (200, 206) and not p:
+            p = seg_probe(seg, ua, ref)
         return (ch, p, s in (200, 206))
     except Exception:
         return (ch, 0, False)

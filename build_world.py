@@ -10,6 +10,29 @@ OUT = "world-all.m3u"
 SRC_COUNTRY = "https://iptv-org.github.io/iptv/index.country.m3u"
 SRC_CATEGORY = "https://iptv-org.github.io/iptv/index.category.m3u"
 
+
+# Standing rule (Hussein, 2026-12-20): icons that do not show in TiviMate
+# are SVG logos - replace ONLY those with PNG; logos already displaying
+# (incl. Wikimedia .svg.png thumbnails, which ARE png) stay untouched.
+def png_logo(u):
+    if not u or ".svg" not in u.lower():
+        return u
+    if u.lower().split("?")[0].endswith(".png") or "format=png" in u.lower():
+        return u
+    m = re.match(r"(https?://(?:upload|thumb)\.wikimedia\.org/wikipedia/[^/]+)/([0-9a-f]/[0-9a-f]{2})/([^/?#]+\.svg)$", u, re.I)
+    if m:
+        return f"{m.group(1)}/thumb/{m.group(2)}/{m.group(3)}/500px-{m.group(3)}.png"
+    if "static.wikia.nocookie.net" in u and ".svg/revision/" in u:
+        base, _, q = u.partition("?")
+        if "/scale-to-width-down/" not in base:
+            base = base.rstrip("/") + "/scale-to-width-down/512"
+        return base + "?" + (q + "&" if q else "") + "format=png"
+    if u.lower().endswith(".svg"):
+        # other hosts: try same-path PNG (verified for some); caller
+        # keeps it only as logo candidate - SVG itself never displays.
+        return u[:-4] + ".png"
+    return u
+
 COUNTRY_AR = {
  "united states":"أمريكا","united kingdom":"بريطانيا","france":"فرنسا","germany":"ألمانيا","italy":"إيطاليا",
  "spain":"إسبانيا","portugal":"البرتغال","greece":"اليونان","turkey":"تركيا","turkiye":"تركيا","russia":"روسيا",
@@ -88,7 +111,7 @@ def parse(text):
             m = re.search(r'http-referrer="([^"]+)"', ln)
             if m: ref = m.group(1)
             m = re.search(r'tvg-logo="([^"]+)"', ln)
-            logo = m.group(1) if m else ""
+            logo = png_logo(m.group(1)) if m else ""
             m = re.search(r'tvg-id="([^"]+)"', ln)
             tvgid = m.group(1) if m else ""
             gm = re.search(r'group-title="([^"]*)"', ln)
@@ -297,7 +320,7 @@ for ch, p in final:
     eff = p or ch["tagp"]
     attrs = ""
     if ch["tvgid"]: attrs += f' tvg-id="{ch["tvgid"]}"'
-    if ch["logo"]: attrs += f' tvg-logo="{ch["logo"]}"'
+    if ch["logo"]: attrs += f' tvg-logo="{png_logo(ch["logo"])}"'
     if ch["ua"]: attrs += f' http-user-agent="{ch["ua"]}"'
     if ch["ref"]: attrs += f' http-referrer="{ch["ref"]}"'
     out.append(f'#EXTINF:-1{attrs} group-title="{grp}",{fmt_name(ch["disp"], eff)}')
